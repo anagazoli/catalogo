@@ -110,7 +110,7 @@ const ICON={
 'Outros':'<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8z"/>'};
 const $=id=>document.getElementById(id);
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-let aba='best',cat='Todas',ord='rel',faixa='',soDesc=false,soL3=false;
+let aba='best',cat='Todas',ord='rel',faixa='',soDesc=false,soL3=false,LID='';/* LID = código do produto vindo de um link (?p=código); mostra só ele */
 const FAIXAS=[['','Qualquer preço'],['0-50','Até R$ 50'],['50-100','R$ 50 a 100'],['100-150','R$ 100 a 150'],['150-200','R$ 150 a 200'],['200-250','R$ 200 a 250'],['250-300','R$ 250 a 300'],['300-','Acima de R$ 300']];
 function faixaOk(p){if(!faixa)return true;const[a,b]=faixa.split('-');const lo=+a,hi=b===''?Infinity:+b;return (lo===0||p>lo)&&p<=hi}
 function num(){try{return(WA_LOJA||localStorage.getItem('wa')||'').replace(/\D/g,'')}catch(e){return WA_LOJA}}
@@ -119,7 +119,7 @@ const dpc=x=>x.p>0?(x.p-pv(x))/x.p:0;
 const catOrd=(a,b)=>a==='Outros'?1:b==='Outros'?-1:a.localeCompare(b,'pt-BR');
 function baseV(){const A=D[aba];return vista==='desc'?A.filter(x=>pv(x)<x.p):vista==='l3'?A.filter(x=>x.l3):A}
 function list(){const q=$('q').value.toLowerCase().trim();const B=q?D[aba]:baseV();
- let L=B.filter(x=>(cat==='Todas'||x.c===cat||(x.cx||[]).includes(cat))&&(!q||x.n.toLowerCase().includes(q)||String(x.id).includes(q))&&faixaOk(pv(x)));
+ let L=B.filter(x=>(cat==='Todas'||x.c===cat||(x.cx||[]).includes(cat))&&(LID?String(x.id)===LID:(!q||x.n.toLowerCase().includes(q)||String(x.id).includes(q)))&&faixaOk(pv(x)));
  const az=(a,b)=>a.n.localeCompare(b.n,'pt-BR');
  if(q||vista==='desc')L=L.map((x,i)=>({x,i})).sort((a,b)=>Math.round(dpc(b.x)*100)-Math.round(dpc(a.x)*100)||az(a.x,b.x)||a.i-b.i).map(o=>o.x);
  else if(vista==='cat'){if(cat==='Todas')L=L.flatMap(x=>[Object.assign({},x,{g:x.c})].concat((x.cx||[]).filter(c=>c!==x.c).map(c=>Object.assign({},x,{g:c}))));L.sort((a,b)=>catOrd(a.g||a.c,b.g||b.c)||az(a,b))}else L.sort(az);
@@ -143,7 +143,7 @@ const SITE='https://catalogo.redepresentes.workers.dev/';/* endereço do catálo
 const TRK='https://contador.redepresentes.workers.dev/';/* contador anônimo da loja (só envia o tipo do clique e o código do produto, sem cookies nem dados pessoais) */
 function trk(t,ids){try{const b=JSON.stringify({t:t,i:(ids||[]).slice(0,40)});if(navigator.sendBeacon)navigator.sendBeacon(TRK,new Blob([b],{type:'text/plain'}));else fetch(TRK,{method:'POST',body:b,keepalive:true,mode:'no-cors'})}catch(e){}}
 function shareLink(msg){return 'https://wa.me/?text='+encodeURIComponent(msg)}
-function msgShare(x){const v=pv(x);return 'Olha o que achei na Rede Presentes 💝\n'+nm(x)+'\n'+(aba==='enc'&&v<x.p?'De '+brl(x.p)+' por '+brl(v):brl(v))+(x.l3?' (Leve 3 pague 2)':'')+'\nVeja aqui: '+SITE+'#p='+x.id+' (cód. '+x.id+')'}
+function msgShare(x){const v=pv(x);return 'Olha o que achei na Rede Presentes 💝\n'+nm(x)+'\n'+(aba==='enc'&&v<x.p?'De '+brl(x.p)+' por '+brl(v):brl(v))+(x.l3?' (Leve 3 pague 2)':'')+'\nVeja aqui: '+SITE+'?p='+x.id+' (cód. '+x.id+')'}
 function pedir(x){const msg=msgItem(x);const n=num();
  if(n){window.open('https://wa.me/55'+n.replace(/^55/,'')+'?text='+encodeURIComponent(msg),'_blank')}
  else{try{navigator.clipboard.writeText(msg).then(()=>toast('Mensagem copiada. Cole no WhatsApp da loja.'),()=>toast('Defina o WhatsApp da loja abaixo.'))}catch(e){toast('Defina o WhatsApp da loja abaixo.')}}}
@@ -158,10 +158,12 @@ function render(){ctl();$('lq').hidden=!$('q').value.trim();const L=list();shBus
  if(vista==='cat'&&!$('q').value.trim()){let cur=null;L.forEach(x=>{const gc=x.g||x.c;if(gc!==cur){cur=gc;const hh=document.createElement('h3');hh.className='gh';hh.textContent=cur;const n=L.filter(z=>(z.g||z.c)===cur).length;const sp=document.createElement('span');sp.textContent=' · '+n+(n===1?' produto':' produtos');hh.appendChild(sp);g.appendChild(hh)}g.appendChild(mk(x))})}
  else L.forEach(x=>g.appendChild(mk(x)))}
 function aba_(a){aba=a;cat='Todas';$('t-dq').setAttribute('aria-pressed',a==='dq');$('t-best').setAttribute('aria-pressed',a==='best');$('t-enc').setAttribute('aria-pressed',a==='enc');$('t-op').setAttribute('aria-pressed',a==='op');$('t-mm').setAttribute('aria-pressed',a==='mm');render()}
-$('t-dq').onclick=()=>aba_('dq');$('t-best').onclick=()=>aba_('best');$('t-enc').onclick=()=>aba_('enc');$('t-op').onclick=()=>aba_('op');$('t-mm').onclick=()=>aba_('mm');$('q').oninput=render;$('lq').onclick=()=>{$('q').value='';render();window.scrollTo({top:0,behavior:'smooth'})};
-{const m=location.hash.match(/^#(?:p|b)=([^&]+)/);if(m){try{$('q').value=decodeURIComponent(m[1])}catch(e){}}}
+$('t-dq').onclick=()=>{LID='';aba_('dq')};$('t-best').onclick=()=>{LID='';aba_('best')};$('t-enc').onclick=()=>{LID='';aba_('enc')};$('t-op').onclick=()=>{LID='';aba_('op')};$('t-mm').onclick=()=>{LID='';aba_('mm')};$('q').oninput=()=>{LID='';render()};$('lq').onclick=()=>{LID='';$('q').value='';render();window.scrollTo({top:0,behavior:'smooth'})};
+{let v='',u=false;try{v=new URLSearchParams(location.search).get('p')||'';u=!!v}catch(e){}
+ if(!v){const m=location.hash.match(/^#(?:p|b)=([^&]+)/);if(m){try{v=decodeURIComponent(m[1])}catch(e){}u=/^#p=/.test(location.hash)}}
+ v=String(v).trim().slice(0,60);if(v){$('q').value=v;if(u&&/^[0-9A-Za-z_-]{1,12}$/.test(v))LID=v}}
 $('shcat').href=shareLink('Oi! Estou compartilhando o catálogo de ofertas da Rede Presentes 💝 Dá uma olhada: '+SITE);
-const VIS=['dq','best','enc','mm','op'].filter(k=>(D[k]||[]).length);['dq','best','enc','mm','op'].forEach(k=>{$('t-'+k).hidden=!VIS.includes(k)});if(VIS.length<2)document.querySelector('.tabs').hidden=true;if(VIS.length)aba_(VIS[0]);
+const VIS=['dq','best','enc','mm','op'].filter(k=>(D[k]||[]).length);['dq','best','enc','mm','op'].forEach(k=>{$('t-'+k).hidden=!VIS.includes(k)});if(VIS.length<2)document.querySelector('.tabs').hidden=true;if(VIS.length){const AL=LID?['enc','best','dq','mm','op'].find(k=>VIS.includes(k)&&(D[k]||[]).some(x=>String(x.id)===LID)):null;aba_(AL||VIS[0])}
 $('wa').value=num();$('wa').oninput=e=>{try{localStorage.setItem('wa',e.target.value)}catch(x){}};
 $('cfgwa').hidden=!(location.hash==='#config')
 /* orçamento */
